@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Как Anthropic строит софт в 2026 · визуальный конспект</title>
+<meta name="theme-color" content="#f5f0e8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<style data-reading-theme="v1">
+/* Книжная тема дайджестов v1. Описание и примеры: reading-theme.md. Вставляет apply-reading-theme.py. */
+:root{
+  --bg:#f5f0e8; --card:#fffdf9; --ink:#2b2826; --muted:#6b655f; --faint:#9a938b;
+  --line:#e8dfd2; --accent:#b0603d; --accent-soft:#f7e4d7; --sage:#4d6a50; --sage-soft:#e3ede2;
+  --lav-soft:#ebe7f5; --sky-soft:#e2ecf3; --code:#f1eae0;
+  --r:22px; --gap:12px;
+  --sans:"Golos Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.62 var(--sans);overflow-wrap:break-word}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+img{max-width:100%;height:auto}
+b,strong{font-weight:600}
+h1,h2,h3,h4{font-family:var(--sans);color:var(--ink);margin:0;letter-spacing:-.01em}
+h1{font-size:44px;line-height:1.1;font-weight:700;margin:6px 0 16px}
+h2{font-size:30px;line-height:1.15;font-weight:700}
+h3{font-size:24px;line-height:1.25;font-weight:700}
+h3 a{color:inherit}
+h4{font-size:18px;line-height:1.3;font-weight:600}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin:0 0 7px}
+li::marker{color:var(--accent)}
+code,.k{font-family:var(--mono);font-size:.86em;background:var(--code);color:#5b4636;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+pre{background:var(--code);border-radius:12px;padding:12px 14px;overflow:auto;font-size:14px}
+pre code{background:none;padding:0}
+.accent,.em{color:var(--accent)}
+.hidden{display:none!important}
+[hidden]{display:none!important}
+#progress,.dot,.lk,.shot .zoom:not(button),.rv-hide{display:none!important}
+.rv{opacity:1!important;transform:none!important}
+
+/* Layout */
+.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+main{display:block}
+section{margin:0 auto}
+footer{text-align:center;color:var(--faint);font-size:14px;padding:48px 20px 64px}
+
+/* Navigation: one line, scrolls sideways on phones */
+nav{position:sticky;top:0;z-index:40;background:rgba(245,240,232,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:780px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.brand{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap}
+.nav-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto;-webkit-overflow-scrolling:touch}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{white-space:nowrap;color:var(--muted);font-size:15px;padding:6px 12px;border-radius:999px}
+.nav-links a:hover{text-decoration:none;color:var(--ink)}
+.nav-links a.active{background:var(--accent-soft);color:var(--accent)}
+.nav-links small{color:var(--faint);margin-left:3px}
+
+/* Hero */
+.hero{padding-top:44px;padding-bottom:8px}
+header.hero:not(.wrap){max-width:none;padding-left:0;padding-right:0}
+.eyebrow{display:inline-block;color:var(--accent);font-size:14px;font-weight:600;letter-spacing:.02em;margin:0 0 4px}
+.sub,.hero>.lead,.hero .wrap>.lead{font-size:19px;line-height:1.55;color:var(--muted);margin-bottom:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.chip{background:var(--card);border-radius:999px;padding:6px 14px;font-size:14.5px;color:var(--muted)}
+.chip b{color:var(--ink)}
+
+/* Blocks: white rounded panels on pastel background */
+.talk,.box,.review-box,.watch-item,.meta,.funnel,.trick,.item,.card,.radar-wrap,.filtered{background:var(--card);border-radius:var(--r);padding:28px 32px;margin:0 0 var(--gap)}
+.talk .lab,.box h2{font-size:15px;font-weight:600;color:var(--accent);margin:0 0 8px;letter-spacing:0}
+.talk p:last-child,.box>*:last-child{margin-bottom:0}
+
+/* Section heads */
+.shead{display:flex;align-items:center;gap:12px;margin:56px 0 18px}
+.shead .num{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:16px}
+.shead .count{color:var(--faint);font-size:16px;font-weight:600}
+section>.lead,.wrap>.lead,.topic-intro .lead{color:var(--muted);font-size:17px;margin:-6px 0 18px}
+.topic-intro{margin:0}
+.grid,.tricks,.items,.watch{display:block}
+
+/* Card anatomy */
+.trick-head,.item-head,.card-top{display:block;margin:0 0 6px}
+.tnum{display:block;color:var(--faint);font-size:14px;font-weight:600;letter-spacing:.04em;margin:0 0 4px}
+.card-top{color:var(--faint);font-size:14px}
+.card-top span{margin-right:8px}
+.who,.byline,.card .meta,.date,.srcline{color:var(--muted);font-size:14.5px}
+.who,.byline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:8px 0 18px}
+.byline span{color:var(--faint)}
+.au{font-weight:600}
+.src-tag,.rt,.lbl{color:var(--faint)}
+.cat,.tag{display:inline-block;background:var(--lav-soft);color:#5a5470;border-radius:999px;padding:1px 10px;font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.card .meta{background:none;padding:0;border-radius:0;margin:8px 0 6px}
+.orig{color:var(--faint);font-size:14.5px;font-style:italic;margin-bottom:12px}
+.lead-in,.gist,.copy p,.about p{font-size:17.5px}
+.problem{font-weight:400}
+.lab,.try-lab,.point-label,.flow-label,.apply-panel h4,.why b,.risk b,.gap b{display:block;font-size:15px;font-weight:600;color:var(--accent);margin:0 0 6px;letter-spacing:0;text-transform:none}
+.why b,.risk b,.gap b{display:inline;margin:0}
+.about,.key{margin:0 0 16px}
+.try,.apply-panel{background:var(--accent-soft);border-radius:16px;padding:16px 20px;margin:18px 0}
+.try ul,.apply-panel ol{margin-bottom:0}
+.measure{color:var(--muted)}
+.key-point{display:block;background:var(--sage-soft);border-radius:16px;padding:16px 20px;margin:18px 0}
+.key-point .point-label{color:var(--sage)}
+.key-point strong{display:block;font-size:18px;line-height:1.4;margin:0 0 6px}
+.key-point p{margin:0;color:var(--ink)}
+.flow-block{margin:18px 0}
+.flow-label span{color:var(--faint);font-weight:400}
+.mini-flow{list-style:none;padding:0;counter-reset:none}
+.mini-flow li{display:flex;gap:12px;align-items:baseline}
+.flow-index{color:var(--accent);font-weight:700;font-size:14px;min-width:22px}
+.apply-caption{color:var(--muted)}
+.why,.risk,.gap{margin:14px 0}
+.risk,.gap{color:var(--muted)}
+.srcline{margin-top:10px}
+details{margin:16px 0 4px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:15.5px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";}
+details[open] summary::before{content:"− ";}
+details[open] summary{margin-bottom:10px}
+summary span{display:none}
+dl{margin:0}
+dt{font-weight:600;color:var(--accent);font-size:15px;margin-top:10px}
+dd{margin:2px 0 0}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15.5px}
+.links a{font-weight:600}
+.links svg,.src svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-1px;margin-right:4px}
+
+/* Figures */
+figure{margin:20px 0;max-width:100%}
+.shot{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:zoom-in;margin-inline:auto}
+.shot img{display:block;width:auto;max-width:100%;height:auto;margin-inline:auto}
+.shot .badge{position:absolute;top:8px;left:8px;background:rgba(255,253,249,.92);color:var(--muted);font-size:12px;padding:2px 9px;border-radius:999px}
+button.zoom{all:unset;display:block;width:100%;cursor:zoom-in}
+button.zoom span{display:none}
+figcaption{color:var(--muted);font-size:14.5px;line-height:1.5;margin-top:8px}
+figcaption b{color:var(--ink)}
+.figbar{color:var(--muted);font-size:14px}
+
+/* Watch / radar / plan / meta */
+.watch-item h4{margin:0 0 4px}
+.watch-item .who{margin:4px 0 10px}
+.watch-item p:last-of-type{margin-bottom:8px}
+.watch-item .src{font-weight:600}
+.radar{margin:0;padding-left:20px}
+.radar li{margin-bottom:12px}
+.radar a{text-decoration:none!important}
+.checks{display:grid;gap:8px}
+.check{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:16px;padding:14px 18px;cursor:pointer;user-select:none}
+.check .box{width:22px;height:22px;flex:0 0 auto;border:2px solid var(--faint);border-radius:7px;display:flex;align-items:center;justify-content:center;margin-top:2px;background:none;padding:0}
+.check .box svg{width:13px;height:13px;stroke:#fff;stroke-width:3;fill:none;opacity:0}
+.check.done .box{background:var(--sage);border-color:var(--sage)}
+.check.done .box svg{opacity:1}
+.check.done .txt{color:var(--faint);text-decoration:line-through}
+.check .txt{flex:1}
+.check .when{color:var(--muted);font-size:13px;background:var(--sky-soft);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.review-box label{display:flex;gap:12px;align-items:flex-start;margin:0 0 10px;cursor:pointer}
+.review-box label:last-child{margin-bottom:0}
+.review-box input[type=checkbox]{width:20px;height:20px;margin-top:4px;accent-color:var(--sage);flex:0 0 auto}
+.meta{font-size:14.5px;color:var(--muted)}
+.meta>div{margin-bottom:4px}
+.meta b{color:var(--ink);font-weight:600;margin-right:6px}
+.funnel{color:var(--muted)}
+.filtered{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14.5px;color:var(--muted)}
+.plan{background:var(--card);border-radius:var(--r);padding:24px 28px 24px 48px}
+.top5{padding-left:22px;margin:0}
+.top5 li span{display:block;color:var(--muted);font-size:15px}
+.toc{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.toc b{color:var(--faint);font-weight:600}
+
+/* Search and filters */
+.toolbar,.tools-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.search-label{display:block;width:100%}
+.search-label span{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+input[type=search],.search{width:100%;flex:1 1 220px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 16px;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+.flt,.reset{font:inherit;font-size:14.5px;border:0;border-radius:999px;padding:7px 14px;background:var(--bg);color:var(--muted);cursor:pointer}
+.box .flt{background:var(--bg)}
+.flt.on{background:var(--accent);color:#fff}
+.reset{background:none;color:var(--accent);font-weight:600}
+.result,.found,.empty{color:var(--muted);font-size:14.5px;margin:6px 0 0}
+
+/* Desktop sidebar (AI Engineering list) */
+.side{display:none}
+@media (min-width:1320px){
+  .side{display:block;position:fixed;left:24px;top:84px;width:250px;max-height:calc(100vh - 110px);overflow:auto;font-size:13.5px;line-height:1.4;scrollbar-width:thin}
+  .side ol{padding-left:22px;margin:0}
+  .side li{margin-bottom:8px}
+  .side a{color:var(--muted)}
+}
+
+/* Lightbox */
+#lb{position:fixed;inset:0;z-index:200;background:rgba(43,40,38,.9);display:none;flex-direction:column;align-items:center;justify-content:center;padding:64px 16px 32px;overflow:auto;cursor:zoom-out}
+#lb.on,#lb.open{display:flex}
+#lb img{max-width:94vw;max-height:78vh;border-radius:12px;background:#fff}
+#lbbox,.lbinner{max-width:94vw;background:#fff;border-radius:12px;overflow:auto;max-height:calc(100vh - 140px)}
+#lbbox img,.lbinner img{display:block;width:100%;height:auto;max-width:100%;max-height:none;border-radius:0}
+#lb .lbcap{color:#f5f0e8;font-size:14.5px;line-height:1.5;margin-top:14px;max-width:760px;text-align:center}
+#lb .lbbtn,#lb .lbsrc{margin-top:12px;display:inline-flex;gap:8px;align-items:center;background:var(--card);color:var(--ink);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;min-height:44px}
+#lb .lbbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+#lb .close{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:26px;line-height:44px;text-align:center;cursor:pointer;padding:0}
+
+/* Phones */
+@media (max-width:640px){
+  body{font-size:16.5px}
+  .hero{padding-top:28px}
+  h1{font-size:31px}
+  h2{font-size:25px}
+  h3{font-size:21px}
+  .sub,.hero>.lead,.hero .wrap>.lead{font-size:17px}
+  .talk,.box,.review-box,.watch-item,.meta,.funnel,.trick,.item,.card,.filtered{padding:20px 18px;border-radius:18px}
+  .try,.apply-panel,.key-point{padding:14px 16px;margin-left:-4px;margin-right:-4px}
+  .lead-in,.gist,.copy p,.about p{font-size:17px}
+  .shead{margin-top:40px}
+  .plan{padding:20px 18px 20px 38px}
+  .nav-in{padding:8px 12px;gap:10px}
+  .brand{font-size:14px}
+  .check{padding:12px 14px}
+  .check{flex-wrap:wrap}
+  .check .when{margin-left:34px}
+  figure{margin:16px -6px}
+  article .about,article .key{padding:0!important;background:none!important;border:0!important}
+}
+</style>
+<style data-page>
+  .wrap{max-width:900px}
+  section{padding-bottom:8px}
+  .hero-grid{display:grid;grid-template-columns:1.25fr .95fr;gap:var(--gap);align-items:stretch;margin-top:8px}
+  .thesis-card{background:var(--card);border-radius:var(--r);padding:26px 28px}
+  .thesis-card .lab{font-size:15px;font-weight:600;color:var(--accent);margin-bottom:8px}
+  .thesis-card p{font-size:19px;line-height:1.5;font-weight:500;margin:0}
+  .thesis-card .accent{color:var(--accent);font-weight:600}
+  .cover{position:relative;display:block;border-radius:var(--r);overflow:hidden;background:var(--card);min-height:220px}
+  .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .cover .ribbon{position:absolute;left:12px;bottom:12px;right:12px;background:rgba(255,253,249,.94);color:var(--ink);font-size:15px;font-weight:600;padding:10px 14px;border-radius:12px}
+  .src{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--accent);white-space:nowrap}
+  .shead .src{margin-left:auto}
+  .tc{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:2px 8px;white-space:nowrap;text-decoration:none}
+  .tc:hover{text-decoration:underline}
+  .grid{display:grid;gap:var(--gap)}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .grid .card{margin:0;padding:22px 24px}
+  .card h3{font-size:19px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+  .card h3 .ic{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto}
+  .card p{margin:0 0 10px;color:var(--ink)}
+  .card p:last-child{margin-bottom:0}
+  .prose{background:var(--card);border-radius:var(--r);padding:24px 28px;margin-bottom:var(--gap)}
+  .prose p{margin:0 0 14px}
+  .prose p:last-child{margin-bottom:0}
+  .prose ul{margin:0 0 14px;padding-left:22px}
+  .prose li{margin-bottom:6px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:start}
+  .canvas{background:var(--card);border-radius:var(--r);padding:16px}
+  .canvas svg{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+  svg text{font-family:var(--sans)}
+  .cap-hand{font-size:14.5px;color:var(--muted);text-align:center;padding:8px 0 2px}
+  .tbl{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:14px;overflow:hidden}
+  .tbl th,.tbl td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl th{background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl .best{color:var(--sage);font-weight:600}
+  .quotes{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+  .quote{background:var(--card);border-radius:18px;padding:20px 22px;border-left:4px solid var(--accent-soft)}
+  .quote .q{font-size:18px;line-height:1.45;font-weight:500}
+  .quote .tr{margin-top:8px;font-size:15.5px;color:var(--muted)}
+  .quote .m{margin-top:10px;font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tl{position:relative;padding-left:28px}
+  .tl::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--line)}
+  .tl-item{position:relative;background:var(--card);border-radius:18px;padding:16px 20px;margin-bottom:var(--gap)}
+  .tl-item::before{content:"";position:absolute;left:-26px;top:22px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+  .tl-item.big::before{background:var(--accent)}
+  .tl-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tl-head h4{font-size:17px;margin:0}
+  .tl-item p{margin:6px 0 0;color:var(--muted)}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap)}
+  .fact{background:var(--card);border-radius:18px;padding:18px 14px;text-align:center}
+  .fact .n{font-size:30px;font-weight:700;color:var(--accent);line-height:1.15}
+  .fact .l{font-size:14px;color:var(--muted);margin-top:4px}
+  .fact .l a{font-size:13px}
+  .note{font-size:15.5px;color:var(--ink);background:var(--sky-soft);border-radius:14px;padding:14px 18px;margin-top:var(--gap)}
+  .keyp{background:var(--sage-soft);border-radius:16px;padding:16px 20px;margin-top:var(--gap)}
+  .keyp b.lab{display:block;color:var(--sage);font-size:15px;margin-bottom:4px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+  @media(max-width:840px){
+    .hero-grid,.g2,.g3,.split,.quotes,.checks{grid-template-columns:1fr}
+    .facts{grid-template-columns:repeat(2,1fr)}
+  }
+  @media(max-width:560px){
+    .thesis-card,.prose{padding:20px 18px}
+    .tbl th,.tbl td{padding:9px 10px;font-size:14.5px}
+  }
+</style>
+
+<style data-visual-html-responsive="v1">
+:root {
+  --page-gutter: 22px;
+  --gutter: 22px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+}
+
+body {
+  overflow-x: visible !important;
+}
+
+.wrap,
+.nav-in,
+footer,
+[data-mobile-container] {
+  width: 100% !important;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter) !important;
+}
+
+section {
+  scroll-margin-top: 70px;
+}
+
+.grid > *,
+.hero-grid > *,
+.split > *,
+.quotes > *,
+.checks > *,
+.facts > *,
+.tools > *,
+.debate > *,
+.nav-links,
+.navlinks,
+.shead > *,
+.sec-head > *,
+.tl-item,
+.timeline > *,
+[data-mobile-stack] > * {
+  min-width: 0;
+}
+
+img,
+video,
+audio,
+canvas,
+iframe,
+figure {
+  max-width: 100% !important;
+}
+
+img,
+video,
+canvas {
+  height: auto;
+}
+
+video,
+audio,
+iframe {
+  display: block;
+  width: 100% !important;
+}
+
+iframe {
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+svg {
+  max-width: 100%;
+}
+
+pre,
+table,
+.tbl,
+[data-mobile-scroll] {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+table,
+.tbl {
+  display: block;
+}
+
+[data-mobile-scroll] > svg {
+  width: 640px !important;
+  min-width: 640px !important;
+  max-width: none !important;
+  height: auto;
+}
+
+.k,
+.srcline,
+.srcline code,
+.eyebrow,
+.chip,
+.pill,
+.tag,
+.au,
+.src,
+.tc,
+.t,
+.timecode,
+.trick-head h3,
+.item-head h3,
+.check .txt,
+.talk p,
+.trick p,
+.trick li,
+.item p,
+.item li,
+.card p,
+.card li,
+.quote .q,
+.quote .ru,
+blockquote .ru,
+.tl-item p,
+.timeline p,
+.deb li,
+.callout,
+.fact .d,
+.tool .desc,
+[data-mobile-copy],
+[data-mobile-copy] p,
+[data-mobile-copy] li,
+[data-mobile-copy] dd,
+[data-mobile-wrap],
+code:not(pre code),
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.eyebrow,
+.chip,
+.pill,
+.tag,
+.au,
+.src,
+.links .src {
+  max-width: 100%;
+}
+
+.src,
+.links .src {
+  white-space: normal !important;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --page-gutter: 18px;
+    --gutter: 18px;
+    --radius: 14px;
+  }
+
+  .nav-in,
+  nav .wrap {
+    min-height: 60px;
+    height: auto !important;
+    gap: 8px !important;
+    padding-block: 8px !important;
+  }
+
+  .brand,
+  .navbrand {
+    display: none !important;
+  }
+
+  .nav-links,
+  .navlinks {
+    width: 100%;
+    margin-left: 0 !important;
+    padding-bottom: 2px;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .nav-links::-webkit-scrollbar,
+  .navlinks::-webkit-scrollbar {
+    display: block;
+    height: 2px;
+  }
+
+  nav a,
+  a.src,
+  a.tc,
+  a.t,
+  a.timecode,
+  a.btn,
+  button,
+  [role="button"],
+  .lbbtn,
+  #lb .close,
+  .lightbox .close,
+  [data-seek] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  nav a,
+  a.src,
+  a.tc,
+  a.t,
+  a.timecode,
+  a.btn,
+  button,
+  [role="button"],
+  .lbbtn,
+  #lb .close,
+  .lightbox .close,
+  a[data-seek],
+  button[data-seek],
+  span[data-seek] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-links a,
+  .navlinks a {
+    flex: 0 0 auto;
+    padding: 9px 8px !important;
+  }
+
+  section {
+    padding-block: 52px 36px !important;
+    scroll-margin-top: 56px !important;
+  }
+
+  header.hero,
+  .hero {
+    padding-block: 24px 24px !important;
+  }
+
+  .hero h1 {
+    font-size: clamp(30px, 8vw, 36px) !important;
+    line-height: 1.1;
+    margin-top: 18px;
+  }
+
+  .g2,
+  .g3,
+  .g4,
+  .grid:not(.g2):not(.g3):not(.g4),
+  .hero-grid,
+  .split,
+  .quotes,
+  .checks,
+  .facts,
+  .tools,
+  .debate,
+  [data-mobile-stack="grid"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [data-mobile-stack="flex"] {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .canvas:not([data-mobile-diagram="reflow"]),
+  figure:not([data-mobile-diagram="reflow"]):has(> svg[viewBox]) {
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .canvas:not([data-mobile-diagram="reflow"]) > svg[viewBox]:not([data-mobile-diagram="reflow"]),
+  figure:not([data-mobile-diagram="reflow"]) > svg[viewBox]:not([data-mobile-diagram="reflow"]) {
+    width: 640px !important;
+    min-width: 640px !important;
+    max-width: none !important;
+    height: auto;
+  }
+
+  .talk,
+  .trick,
+  .item,
+  .card,
+  .quote,
+  .fact,
+  .check:not(ul),
+  .check > li,
+  .deb,
+  .thesis,
+  .thesis-card,
+  blockquote,
+  .callout,
+  [data-mobile-card] {
+    padding: 20px 18px !important;
+  }
+
+  blockquote {
+    margin-inline: 0 !important;
+  }
+
+  .trick-head,
+  .item-head,
+  .shead,
+  .sec-head,
+  .code .bar,
+  .tl-head,
+  blockquote footer {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .shead,
+  .sec-head {
+    align-items: flex-start;
+    margin-bottom: 20px !important;
+  }
+
+  .shead h2,
+  .sec-head h2 {
+    font-size: 24px !important;
+  }
+
+  .shead .src,
+  .sec-head .src {
+    margin-left: 0 !important;
+  }
+
+  .trick-head .tnum,
+  .item-head .tnum {
+    min-width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+
+  .trick-head h3,
+  .item-head h3 {
+    padding-top: 4px;
+    font-size: 20px;
+  }
+
+  .who {
+    padding-left: 0;
+  }
+
+  .about,
+  .key,
+  .try,
+  .risk {
+    padding: 15px 16px;
+  }
+
+  .hero .sub,
+  .hero .lede,
+  .hero .lead,
+  .lead,
+  .lede,
+  .sec-sub,
+  .talk p,
+  .trick p,
+  .trick li,
+  .item p,
+  .item li,
+  .card p,
+  .card li,
+  .quote .q,
+  .quote .ru,
+  blockquote .ru,
+  .tl-item p,
+  .timeline p,
+  .check .txt,
+  .check > li,
+  .deb li,
+  .callout,
+  .fact .d,
+  .tool .desc,
+  .watch-item p,
+  [data-mobile-copy],
+  [data-mobile-copy] p,
+  [data-mobile-copy] li,
+  [data-mobile-copy] dd {
+    font-size: 16px !important;
+  }
+
+  .fact {
+    align-items: flex-start;
+  }
+
+  .fact .v {
+    min-width: 0 !important;
+  }
+
+  .tl {
+    padding-left: 24px;
+  }
+
+  .tl-thumbs .shot {
+    width: 100% !important;
+  }
+
+  .links {
+    align-items: stretch;
+  }
+
+  .links .src {
+    min-height: 44px;
+    padding: 9px 11px;
+  }
+
+  .check:not(ul) {
+    flex-wrap: wrap;
+  }
+
+  .check .txt {
+    flex: 1 1 220px;
+  }
+
+  #lb,
+  .lightbox {
+    padding: 16px !important;
+  }
+
+  footer {
+    padding-block: 36px 60px !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<nav>
+  <div class="nav-in">
+    <div class="brand"><span class="dot"></span>Anthropic&nbsp;·&nbsp;2026</div>
+    <div class="nav-links">
+      <a href="#tldr">Суть</a>
+      <a href="#stack">Бэкенд</a>
+      <a href="#rust">Rust</a>
+      <a href="#shadow">Проверка</a>
+      <a href="#agents">Managed&nbsp;Agents</a>
+      <a href="#flow">Процесс</a>
+      <a href="#people">Люди</a>
+      <a href="#identity">Идентичность</a>
+      <a href="#timeline">Таймлайн</a>
+      <a href="#apply">Применить</a>
+    </div>
+  </div>
+</nav>
+
+<header class="wrap hero">
+  <span class="eyebrow">● Подкаст · The Pragmatic Engineer · 25 ноября 2026</span>
+  <h1>Как Anthropic строит софт в 2026 году</h1>
+  <p class="sub">Katelyn Lesse руководит инженерией Claude Platform. Она рассказывает, как команда за 5–6 месяцев переписала API с Python на Rust, почему ревью больше не обязательно для каждого PR и чем заняты инженеры, когда код пишут агенты.</p>
+  <div class="chips">
+    <span class="chip">🎙 <b>Katelyn Lesse</b>, Anthropic</span>
+    <span class="chip">⏱ <b>1:50:45</b></span>
+    <span class="chip">▶️ YouTube</span>
+    <span class="chip">👁 50 213 просмотров</span>
+  </div>
+  <div class="hero-grid">
+    <div class="thesis-card">
+      <div class="lab">Главный тезис</div>
+      <p>Если результат можно <span class="accent">проверить автоматически</span>, читать каждую строку кода агента не нужно. Время инженера уходит на <span class="accent">согласование с людьми</span>, проектирование и инструменты, которые убирают человека из рутинных шагов.</p>
+    </div>
+    <a class="cover" href="https://www.youtube.com/watch?v=9oNvKMd7xJo" target="_blank" rel="noopener">
+      <img src="thumbnail.jpg" alt="Обложка выпуска: How Anthropic builds software in 2026, Katelyn Lesse">
+      <div class="ribbon">▶ Смотреть на YouTube ↗</div>
+    </a>
+  </div>
+</header>
+
+<section id="tldr" class="wrap">
+  <div class="shead rv"><span class="num">TL;DR</span><h2>Суть за минуту</h2></div>
+  <div class="grid g3">
+    <div class="card rv"><h3><span class="ic">🦀</span>Rust за полгода</h3><p>Python-монолит API упёрся в нехватку CPU. Небольшая команда переписала его на Rust примерно за 5–6 месяцев. Около 80% PR от агентов инженеры глубоко не читали.</p></div>
+    <div class="card rv"><h3><span class="ic">🔁</span>Проверка вместо чтения</h3><p>Каждый запрос шёл через Python и параллельно через Rust. Команда сравнивала вход в inference и число токенов и каждый день снижала долю расхождений.</p></div>
+    <div class="card rv"><h3><span class="ic">🧭</span>Ревью решает Claude</h3><p>Классификатор на каждом изменении решает, нужен ли человек, сколько людей и из каких команд. Механические PR, вроде смены версии SDK, вливаются без людей.</p></div>
+    <div class="card rv"><h3><span class="ic">📟</span>Дежурство с Claude</h3><p>Claude первым получает алерт и отсеивает шум. По реальной проблеме он будит человека и к его приходу часто уже предлагает исправление.</p></div>
+    <div class="card rv"><h3><span class="ic">🧑‍💼</span>PM шипит в прод</h3><p>Технический продакт сам сделал и выкатил диагностику prompt caching в консоли разработчика. За систему по-прежнему отвечает команда-владелец.</p></div>
+    <div class="card rv"><h3><span class="ic">🎯</span>Без кодинг-интервью</h3><p>Кандидаты проваливали кодинг и отлично проходили остальное. Секцию убрали и пробуют интервью с coding-агентом: ревью кода агента, сборка системы с агентом.</p></div>
+  </div>
+</section>
+
+<section id="stack" class="wrap">
+  <div class="shead rv"><span class="num">01</span><h2>Из чего состоит бэкенд Claude</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=453s" target="_blank" rel="noopener">07:33</a></div>
+  <div class="split">
+    <div class="prose rv" data-mobile-copy>
+      <p>Нижний слой — модели на ускорителях: GPU, TPU и другие чипы. Им занимается команда inference. Над ним сидит платформа Katelyn: внешний набор API и инфраструктура для собственных приложений Anthropic.</p>
+      <p>Каждый токен Claude проходит через Messages API, в том числе токены claude.ai, Claude Code и Claude Desktop. Кроме того, платформа отвечает за auth, CPU, сеть и sandbox для приложений.</p>
+      <p>Запрос сначала проходит аутентификацию и авторизацию, затем попадает в core API. Это CPU-кластер в нескольких регионах и облаках. Здесь работают токенизация, биллинг и safety-проверки, после чего запрос уходит на GPU.</p>
+      <p>Главное отличие от API Stripe — длина запросов: соединение может держаться до часа. Чат stateless, поэтому на каждом ходе модели по сети передаётся весь контекст разговора. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=584s" target="_blank" rel="noopener">09:44</a></p>
+    </div>
+    <div class="canvas rv" data-mobile-diagram="reflow">
+      <svg data-mobile-diagram="reflow" viewBox="0 0 360 420" role="img" aria-label="Слои бэкенда Claude">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <rect x="10" y="10" width="340" height="62" rx="14" fill="var(--lav-soft)"/>
+        <text x="180" y="36" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Клиенты API и свои приложения</text>
+        <text x="180" y="58" text-anchor="middle" font-size="13" fill="var(--ink)">claude.ai · Claude Code · Desktop</text>
+        <line x1="180" y1="72" x2="180" y2="96" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar)"/>
+        <rect x="10" y="98" width="340" height="44" rx="14" fill="var(--sky-soft)"/>
+        <text x="180" y="125" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Auth: аутентификация, авторизация</text>
+        <line x1="180" y1="142" x2="180" y2="166" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar)"/>
+        <rect x="10" y="168" width="340" height="128" rx="14" fill="var(--accent-soft)"/>
+        <text x="180" y="194" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Core API (Messages API)</text>
+        <text x="180" y="214" text-anchor="middle" font-size="13" fill="var(--ink)">CPU-кластер, multi-region, multi-cloud</text>
+        <rect x="26" y="230" width="96" height="48" rx="10" fill="var(--card)"/><text x="74" y="259" text-anchor="middle" font-size="13" fill="var(--ink)">токенизация</text>
+        <rect x="132" y="230" width="96" height="48" rx="10" fill="var(--card)"/><text x="180" y="259" text-anchor="middle" font-size="13" fill="var(--ink)">биллинг</text>
+        <rect x="238" y="230" width="96" height="48" rx="10" fill="var(--card)"/><text x="286" y="259" text-anchor="middle" font-size="13" fill="var(--ink)">safety</text>
+        <line x1="180" y1="296" x2="180" y2="320" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar)"/>
+        <rect x="10" y="322" width="340" height="62" rx="14" fill="var(--sage-soft)"/>
+        <text x="180" y="348" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Inference: модели на ускорителях</text>
+        <text x="180" y="370" text-anchor="middle" font-size="13" fill="var(--ink)">GPU · TPU · другие чипы</text>
+        <text x="180" y="408" text-anchor="middle" font-size="13" fill="var(--muted)">Ответ возвращается тем же путём, стримом</text>
+      </svg>
+      <div class="cap-hand">Схема конспекта: путь запроса по рассказу Katelyn</div>
+    </div>
+  </div>
+</section>
+
+<section id="rust" class="wrap">
+  <div class="shead rv"><span class="num">02</span><h2>Почему API переписали на Rust</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=629s" target="_blank" rel="noopener">10:29</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <p>API появился около трёх лет назад. Его писала крошечная команда на стыке с research, а исследователи работали на Python. Так получился Python-монолит в одном регионе GCP. Он однопоточный и тратит CPU неэффективно.</p>
+    <p>С конца прошлого года объём запросов резко вырос. Реклама на Super Bowl добавила пик: люди не писали интеграции, а скачивали мобильное приложение, которое тоже ходит через API. Впервые в карьере Katelyn CPU в облаке перестал быть ресурсом, который можно просто докупить. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=769s" target="_blank" rel="noopener">12:49</a></p>
+    <p>Сначала команда сделала очевидное: второй регион с маршрутизацией трафика, мелкие оптимизации, экономия на уровне инфраструктуры. Потом один инженер предложил попробовать Rust. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=918s" target="_blank" rel="noopener">15:18</a></p>
+  </div>
+  <div class="grid g3">
+    <div class="card rv"><h3><span class="ic">🐍</span>Python</h3><p>Удобен для research, inference и первых продуктовых инженеров. Не тянет CPU-нагрузку.</p></div>
+    <div class="card rv"><h3><span class="ic">🐹</span>Go</h3><p>Год назад был компромиссом между скоростью и удобством для людей: модели ещё писали код не настолько хорошо. На Go сделаны новые сервисы, в том числе Managed Agents.</p></div>
+    <div class="card rv"><h3><span class="ic">🦀</span>Rust</h3><p>Эффективность уровня C++ с memory safety. Трудные места вроде borrow checker берёт на себя модель, поэтому опыт Rust у команды стал не обязателен.</p></div>
+  </div>
+  <div class="prose rv" style="margin-top:var(--gap)" data-mobile-copy>
+    <p>Сама Katelyn раньше на Rust не писала. Она оценивает долю так: в 75% случаев точный синтаксис не важен, модель напишет код. Остальные 25% — естественное желание инженера понять, что происходит, и тогда он расспрашивает модель. «Половина задачи — Claude пишет код, вторая половина — Claude объясняет, что вообще написано». <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1238s" target="_blank" rel="noopener">20:38</a></p>
+    <p>Компилятор Rust ловит больше ошибок, и для агента это плюс. Человеку медленный цикл «поправил — не компилируется» досаждал. Агенту он даёт проверяемую обратную связь. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1375s" target="_blank" rel="noopener">22:55</a></p>
+  </div>
+  <div class="keyp rv"><b class="lab">Сравнение со Stripe</b>Когда Stripe делал абстракции API V2, команда начала писать новые сервисы на Java, а потом вернулась на Ruby: изучение языка и ручная реализация заняли бы годы. Теперь этот барьер почти исчез, потому что модель знает язык и учит ему. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2124s" target="_blank" rel="noopener">35:24</a></div>
+</section>
+
+<section id="shadow" class="wrap">
+  <div class="shead rv"><span class="num">03</span><h2>Shadow traffic: как доверять коду, который не читали</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1419s" target="_blank" rel="noopener">23:39</a></div>
+  <div class="split">
+    <div class="prose rv" data-mobile-copy>
+      <p>Сначала команда отрезала от монолита куски и переписывала их по одному. Шло медленно. Новый senior-инженер предложил подход «Great Leap»: форкнуть кодовую базу и переписать на Rust всё сразу.</p>
+      <p>Перед системами поставили тонкую Python-«входную дверь». Она отправляла запрос в Python за настоящим ответом и в Rust как тень. Модель каждый день считала, сколько ответов разошлось, и команда снижала эту долю почти до нуля.</p>
+      <p>Сложность в том, что Anthropic не смотрит промпты и ответы пользователей. Сырые данные для отладки взять нельзя. Поэтому сравнивали две вещи: всё, что уходит в inference, и число токенов на выходе. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1505s" target="_blank" rel="noopener">25:05</a></p>
+      <p>При раскатке «дверь» какое-то время оставалась. Если Rust падал или отказывался обработать запрос, запрос уходил в Python: медленнее, но с ответом. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1601s" target="_blank" rel="noopener">26:41</a></p>
+    </div>
+    <div class="canvas rv" data-mobile-diagram="reflow">
+      <svg data-mobile-diagram="reflow" viewBox="0 0 360 470" role="img" aria-label="Схема shadow traffic">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <rect x="90" y="10" width="180" height="40" rx="12" fill="var(--lav-soft)"/><text x="180" y="35" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Запрос клиента</text>
+        <line x1="180" y1="50" x2="180" y2="74" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="40" y="76" width="280" height="54" rx="12" fill="var(--accent-soft)"/><text x="180" y="99" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Python «входная дверь»</text><text x="180" y="119" text-anchor="middle" font-size="13" fill="var(--ink)">тонкий маршрутизатор</text>
+        <line x1="110" y1="130" x2="90" y2="164" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar2)"/>
+        <line x1="250" y1="130" x2="270" y2="164" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar2)"/>
+        <rect x="10" y="166" width="160" height="58" rx="12" fill="var(--sky-soft)"/><text x="90" y="190" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Python</text><text x="90" y="210" text-anchor="middle" font-size="13" fill="var(--ink)">ответ клиенту</text>
+        <rect x="190" y="166" width="160" height="58" rx="12" fill="var(--sage-soft)"/><text x="270" y="190" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Rust</text><text x="270" y="210" text-anchor="middle" font-size="13" fill="var(--ink)">теневой прогон</text>
+        <line x1="90" y1="224" x2="160" y2="262" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar2)"/>
+        <line x1="270" y1="224" x2="200" y2="262" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="30" y="264" width="300" height="86" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+        <text x="180" y="288" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Сравнение без чтения данных</text>
+        <text x="180" y="312" text-anchor="middle" font-size="13" fill="var(--ink)">1. всё, что уходит в inference</text>
+        <text x="180" y="334" text-anchor="middle" font-size="13" fill="var(--ink)">2. число токенов в ответе</text>
+        <line x1="180" y1="350" x2="180" y2="374" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="30" y="376" width="300" height="58" rx="12" fill="var(--accent-soft)"/>
+        <text x="180" y="400" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">% расхождений за день</text>
+        <text x="180" y="420" text-anchor="middle" font-size="13" fill="var(--ink)">агенты чинят → доля падает к нулю</text>
+        <text x="180" y="458" text-anchor="middle" font-size="13" fill="var(--muted)">При раскатке ошибка Rust → откат в Python</text>
+      </svg>
+      <div class="cap-hand">Схема конспекта: проверка переписанного API</div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:var(--gap)">
+    <div class="card rv"><h3><span class="ic">📖</span>Сколько кода читали люди</h3><p>По оценке команды, около 80% PR от агентов инженеры глубоко не читали. В оставшихся 20% разбирались в деталях, когда что-то не сходилось. API центральный, поэтому в код погружались даже чаще, чем можно ожидать. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1649s" target="_blank" rel="noopener">27:29</a></p></div>
+    <div class="card rv"><h3><span class="ic">🚧</span>Главная сложность — люди</h3><p>Другие команды продолжали развивать Python-версию. Однажды бета-фича перешла в GA только в Python, и shadow-сравнение покраснело. После этого добавили линтинг и статический анализ: новая фича обязана иметь и Rust-реализацию. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2537s" target="_blank" rel="noopener">42:17</a></p></div>
+  </div>
+  <div class="note rv">Итог: проект занял около 5–6 месяцев при небольшой основной команде. Раньше такую миграцию оценили бы в два года. Большую часть времени инженеры координировали работу с соседними командами, а не писали код. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2490s" target="_blank" rel="noopener">41:30</a></div>
+</section>
+
+<section id="onboarding" class="wrap">
+  <div class="shead rv"><span class="num">04</span><h2>Онбординг: «спроси Claude»</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1891s" target="_blank" rel="noopener">31:31</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <p>Хорошей документации к Python-системе не было: команда росла слишком быстро. Для агентов документацией служит сам код. Новички больше не рисуют с коллегой квадратики на доске. Первым делом они просят Claude объяснить, как устроена система.</p>
+    <p>Claude отвечает в том формате, который удобен человеку: интерактивное приложение, по которому можно кликать между компонентами, текст, видео или подкаст. Это работает, потому что у внутренних систем есть MCP-серверы и Claude ищет по ним сам. Но в основном он читает кодовую базу. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1983s" target="_blank" rel="noopener">33:03</a></p>
+  </div>
+</section>
+
+<section id="agents" class="wrap">
+  <div class="shead rv"><span class="num">05</span><h2>Claude Managed Agents: выбросили и пересобрали</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2675s" target="_blank" rel="noopener">44:35</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <p>Год назад Claude Platform состояла из одного Messages API. Клиенты стали запускать агентов в облаке и упирались в одни и те же проблемы, поэтому команда сделала API более высокого уровня: описать агента, открыть сессию, запустить её. Та же архитектура питает Claude Code в вебе и на мобильных, чтобы сессию можно было запустить и уйти.</p>
+    <p>Первая версия была очевидной: на запрос поднять sandbox и запустить внутри Claude Code. Обе беты, Claude Code web и API, вышли на ней, и у неё нашлись четыре проблемы. Команда решила спроектировать систему заново с нуля. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2904s" target="_blank" rel="noopener">48:24</a></p>
+  </div>
+  <div data-mobile-scroll class="rv">
+    <table class="tbl">
+      <tr><th>Проблема</th><th>Первая версия: sandbox + Claude Code</th><th>Новая архитектура</th></tr>
+      <tr><td><b>Надёжность</b></td><td>Sandbox умер — агент умер, всё с нуля</td><td class="best">Harness на durable-сервере, sandbox можно потерять</td></tr>
+      <tr><td><b>Задержка</b></td><td>Ждать загрузки sandbox, затем Claude Code</td><td class="best">Запрос идёт почти сразу в Messages API</td></tr>
+      <tr><td><b>Безопасность</b></td><td>Credentials лежат в sandbox рядом с агентом</td><td class="best">Прокси с vault подставляет credential на выходе</td></tr>
+      <tr><td><b>CPU</b></td><td>Минимум один CPU на каждого агента</td><td class="best">В среднем около ⅓ CPU прежней системы</td></tr>
+    </table>
+  </div>
+  <div class="split" style="margin-top:var(--gap)">
+    <div class="canvas rv" data-mobile-diagram="reflow">
+      <svg data-mobile-diagram="reflow" viewBox="0 0 360 400" role="img" aria-label="Новая архитектура Managed Agents">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <rect x="100" y="10" width="160" height="40" rx="12" fill="var(--lav-soft)"/><text x="180" y="35" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">API-запрос</text>
+        <line x1="180" y1="50" x2="180" y2="74" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar3)"/>
+        <rect x="70" y="76" width="220" height="58" rx="12" fill="var(--accent-soft)"/><text x="180" y="100" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Durable-сервер</text><text x="180" y="120" text-anchor="middle" font-size="13" fill="var(--ink)">harness агента</text>
+        <line x1="180" y1="134" x2="180" y2="164" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar3)"/>
+        <rect x="100" y="166" width="160" height="40" rx="12" fill="var(--sage-soft)"/><text x="180" y="191" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Messages API</text>
+        <line x1="90" y1="134" x2="70" y2="234" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar3)"/>
+        <line x1="270" y1="134" x2="290" y2="234" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar3)"/>
+        <rect x="10" y="236" width="150" height="58" rx="12" fill="var(--sky-soft)"/><text x="85" y="260" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Sandbox</text><text x="85" y="280" text-anchor="middle" font-size="13" fill="var(--ink)">только по задаче</text>
+        <rect x="200" y="236" width="150" height="58" rx="12" fill="var(--sky-soft)"/><text x="275" y="260" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Хранилище</text><text x="275" y="280" text-anchor="middle" font-size="13" fill="var(--ink)">состояния сессии</text>
+        <line x1="85" y1="294" x2="85" y2="318" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar3)"/>
+        <rect x="10" y="320" width="340" height="58" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+        <text x="180" y="344" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Egress-прокси + vault</text>
+        <text x="180" y="364" text-anchor="middle" font-size="13" fill="var(--ink)">credential подставляется на выходе к tools/MCP</text>
+      </svg>
+      <div class="cap-hand">Схема конспекта: архитектура после пересборки</div>
+    </div>
+    <div class="prose rv" data-mobile-copy>
+      <p>Решение «выбросить и пересобрать» Katelyn называет большим. Оно окупилось, потому что реализация теперь быстрая: от идеи до раскатки прошло примерно 5–6 месяцев. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3039s" target="_blank" rel="noopener">50:39</a></p>
+      <p>Идея агентного API появилась давно. Но когда Katelyn пришла, API-команда из примерно 30 инженеров едва успевала выпускать новые модели и раздавать API через облака. Отдельную группу на проект выделили, только когда команда выросла, а разработка ускорилась. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3102s" target="_blank" rel="noopener">51:42</a></p>
+      <p>По сравнению с временем до ИИ не изменилось одно: согласование. Платформа сидит между inference, research, safety и продуктовыми командами, и всем нужно договориться о целях и стыках. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3146s" target="_blank" rel="noopener">52:26</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="flow" class="wrap">
+  <div class="shead rv"><span class="num">06</span><h2>Как устроена работа команды</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3231s" target="_blank" rel="noopener">53:51</a></div>
+  <div class="grid g2">
+    <div class="card rv"><h3><span class="ic">🍕</span>Команды по-прежнему 5–10 человек</h3><p>«Two pizza team» нужна, чтобы людей хватало на понимание системы, дежурства, отпуска и больничные. Состав стал более senior: проектированием и согласованием занимается каждый, а реализацию отдают Claude. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3272s" target="_blank" rel="noopener">54:32</a></p></div>
+    <div class="card rv"><h3><span class="ic">💬</span>Один Claude в Slack</h3><p>Для работы с человеком в цикле используют Claude Code и Cowork. Облачных агентов запускают из Slack через систему, похожую на Claude Tag. У каждого «свой» Claude с разными правами в DM и каналах, а не зоопарк агентов с отдельными личностями. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3407s" target="_blank" rel="noopener">56:47</a></p></div>
+  </div>
+  <div class="prose rv" style="margin-top:var(--gap)" data-mobile-copy>
+    <p>Единица работы теперь проект, а не отдельный PR. Инженер обсуждает план с Claude и отправляет его выполнять. Агенты сами порождают подзадачи и часто пишут в Slack: «PR открыт, дальше делаю X», «в аналитике нашёл вот что», «у соседней команды похожий код, пингануть их?». Человека зовут, когда без него агент застрянет. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3788s" target="_blank" rel="noopener">63:08</a></p>
+  </div>
+  <div class="split">
+    <div class="canvas rv" data-mobile-diagram="reflow">
+      <svg data-mobile-diagram="reflow" viewBox="0 0 360 400" role="img" aria-label="Классификатор изменений">
+        <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+        <rect x="70" y="10" width="220" height="40" rx="12" fill="var(--lav-soft)"/><text x="180" y="35" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">Агент открывает PR</text>
+        <line x1="180" y1="50" x2="180" y2="74" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar4)"/>
+        <rect x="40" y="76" width="280" height="76" rx="12" fill="var(--accent-soft)"/>
+        <text x="180" y="100" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Claude-классификатор</text>
+        <text x="180" y="121" text-anchor="middle" font-size="13" fill="var(--ink)">механическое изменение?</text>
+        <text x="180" y="140" text-anchor="middle" font-size="13" fill="var(--ink)">даст задуманный результат?</text>
+        <line x1="110" y1="152" x2="90" y2="186" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar4)"/>
+        <line x1="250" y1="152" x2="270" y2="186" stroke="var(--muted)" stroke-width="2" marker-end="url(#ar4)"/>
+        <text x="72" y="174" text-anchor="middle" font-size="13" font-weight="600" fill="var(--sage)">да</text>
+        <text x="292" y="174" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">риск</text>
+        <rect x="10" y="188" width="160" height="94" rx="12" fill="var(--sage-soft)"/>
+        <text x="90" y="214" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Merge и deploy</text>
+        <text x="90" y="234" text-anchor="middle" font-size="13" fill="var(--ink)">без человека</text>
+        <text x="90" y="262" text-anchor="middle" font-size="12.5" fill="var(--ink)">напр. версия SDK</text>
+        <rect x="190" y="188" width="160" height="94" rx="12" fill="var(--sky-soft)"/>
+        <text x="270" y="214" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Ревью людей</text>
+        <text x="270" y="234" text-anchor="middle" font-size="13" fill="var(--ink)">сколько человек</text>
+        <text x="270" y="254" text-anchor="middle" font-size="13" fill="var(--ink)">и из каких команд</text>
+        <rect x="10" y="304" width="340" height="80" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+        <text x="180" y="330" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">Фоновые агенты без человека</text>
+        <text x="180" y="352" text-anchor="middle" font-size="13" fill="var(--ink)">CI покраснел → агент чинит flaky-тест</text>
+        <text x="180" y="372" text-anchor="middle" font-size="13" fill="var(--ink)">QA-агенты проверяют систему по описанию</text>
+      </svg>
+      <div class="cap-hand">Схема конспекта: путь изменения</div>
+    </div>
+    <div class="prose rv" data-mobile-copy>
+      <p><b>Ревью.</b> Обязательного ревью человеком больше нет. Классификатор на базе Claude проверяет каждое изменение. Если оно попадает в шаблон механических, а Claude подтверждает, что результат совпадёт с замыслом, PR вливается и выкатывается без людей. Рискованные изменения и системы, где команда пока не готова к нулю людей, уходят на ревью. Доля автоматических пока мала, но растёт. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3928s" target="_blank" rel="noopener">65:28</a></p>
+      <p><b>Дежурство.</b> На API-ротации Claude несколько месяцев работал тенью дежурного. Теперь алерт сначала попадает к нему. Шум он гасит и никого не будит. Реальную проблему эскалирует человеку и параллельно ищет причину. К моменту, когда разбуженный инженер открывает ноутбук, у Claude часто готов диагноз и предложенный фикс. Полностью без человека реальные инциденты пока не закрываются. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4056s" target="_blank" rel="noopener">67:36</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="pm" class="wrap">
+  <div class="shead rv"><span class="num">07</span><h2>PM в проде и вопрос ответственности</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4194s" target="_blank" rel="noopener">69:54</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <p>Граница того, что можно доверить не-инженеру, сдвигается дальше маркетингового сайта. Пример — диагностика prompt caching. При промахе кэша API теперь объясняет причину, а в консоли разработчика появился дашборд с долей попаданий. Всё это сделал и выкатил технический продакт вместе со своим Claude в Slack. Инженеры при этом могли проверить код. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4243s" target="_blank" rel="noopener">70:43</a></p>
+    <p>Core API продактам пока не доверяют. Ответственность устроена как раньше: за систему отвечает команда-владелец, в этом случае developer experience. Пейджат её, а она зовёт автора изменения, будь то продакт, инженер другой команды или агент. Поэтому команды людей остаются: кто-то должен понимать систему, через которую идут изменения из разных источников. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4380s" target="_blank" rel="noopener">73:00</a></p>
+  </div>
+</section>
+
+<section id="factory" class="wrap">
+  <div class="shead rv"><span class="num">08</span><h2>Software factory и команды ускорения</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4562s" target="_blank" rel="noopener">76:02</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <p>Термин «software factory» внутри Anthropic не используют, но работают именно так. Изменение пишут агенты, проверяют агенты, первый проход ревью делают агенты, они же выкатывают. В проде QA-агенты по описанию от человека постоянно проверяют систему и открывают PR, если что-то сломалось. Первым алерт принимает тоже агент. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4610s" target="_blank" rel="noopener">76:50</a></p>
+  </div>
+  <div class="grid g3">
+    <div class="card rv"><h3><span class="ic">🏗</span>Developer Acceleration</h3><p>Входит в центральную infra-организацию. Сделала Scion, новую систему контроля версий под поток изменений от агентов.</p></div>
+    <div class="card rv"><h3><span class="ic">⚡</span>Platform Acceleration</h3><p>Работает внутри платформы. Сделала QA-агентов и агентов, которые чинят красный CI.</p></div>
+    <div class="card rv"><h3><span class="ic">🛠</span>Каждый инженер</h3><p>Может автоматизировать то, что ему мешает. Время на такую мета-работу выросло, а не сократилось. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4836s" target="_blank" rel="noopener">80:36</a></p></div>
+  </div>
+  <div class="note rv">Пример: инженер не из команды ускорения придумал Slack-канал, где команда агентов работает над одной большой целью. Позже идея превратилась в «ambient» команды агентов, которые постоянно решают долгую задачу, например ищут и чинят уязвимости в кодовой базе. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4929s" target="_blank" rel="noopener">82:09</a></div>
+</section>
+
+<section id="people" class="wrap">
+  <div class="shead rv"><span class="num">09</span><h2>Найм, уровни и обратная связь</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5070s" target="_blank" rel="noopener">84:30</a></div>
+  <div class="grid g2">
+    <div class="card rv"><h3><span class="ic">🎯</span>Кодинг-интервью выведено</h3><p>Кандидаты проваливали кодинг и блестяще проходили остальные секции, потому что больше не пишут код руками. Секцию не удалили молча: вместо неё пробуют интервью с coding-агентом. Нужно отревьюить код или дизайн, сделанный агентом, либо собрать систему с агентом. Секции по техническому дизайну и прошлым проектам остались прежними. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5114s" target="_blank" rel="noopener">85:14</a></p>
+      <p>Замену ищут перебором вариантов: интервью должно давать сигнал, которому можно доверять, понятную рубрику и посильную подготовку интервьюеров. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5243s" target="_blank" rel="noopener">87:23</a></p></div>
+    <div class="card rv"><h3><span class="ic">📈</span>Уровни и промо остались</h3><p>Все называются Member of Technical Staff, уровни числовые. Оценивать стало сложнее: раньше длительность проекта служила косвенной мерой сложности. Миграция, которую оценили бы в два года, теперь занимает 5–6 месяцев. Поэтому опираются на impact: сэкономленный CPU, снижение задержки, предотвращённые инциденты, качество координации между командами. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5374s" target="_blank" rel="noopener">89:34</a></p>
+      <p>Отзывы коллег в Anthropic в основном открыты: человек видит, что о нём написали. Принцип Katelyn: если на ревью перформанса фидбек удивил сотрудника, менеджер не справился раньше. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5521s" target="_blank" rel="noopener">92:01</a></p></div>
+  </div>
+</section>
+
+<section id="identity" class="wrap">
+  <div class="shead rv"><span class="num">10</span><h2>Кризис идентичности инженера</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5611s" target="_blank" rel="noopener">93:31</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <p>Тяжелее всего тем, чья идентичность строилась на наборе кода руками. Тем, кто получает удовольствие от решённой амбициозной задачи, работы хватит: нерешённых задач полно.</p>
+    <p>Аргумент «зачем, агенты всё равно это сделают» Katelyn считает ошибочным. Чтобы тысячи агентов могли, например, вести подготовку пакета документов для FDA по новому лекарству, людям сначала нужно решить инженерные задачи безопасности, инфраструктуры, identity и auth. Иначе плохие последствия случатся раньше хороших. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5703s" target="_blank" rel="noopener">95:03</a></p>
+    <p>Ведущий возражает: мультиагентные системы далеки от инженера, у которого есть только Max-план. Katelyn отвечает, что дело в уровне амбиций, а не в масштабе. Max-план включает API-кредиты, на них можно запустить постоянных агентов через Managed Agents. Клиент из юридического AI раньше проверял договоры, а теперь пробует отдать агентам весь процесс due diligence. Инженерам такой компании придётся строить для этого систему и guardrails. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5956s" target="_blank" rel="noopener">99:16</a></p>
+    <p>Работа не закончится, когда инфраструктура будет построена, как не заканчивается работа инженера-строителя после первого небоскрёба. Агентам хотят отдать менее приятную часть: поддержку, дежурства, документацию. Люди останутся на следующих задачах. Это развитие MCP, который создали инженеры из команды Katelyn, и MHS (model hardware standard) для работы агентов с лабораторным оборудованием и роботами. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=6242s" target="_blank" rel="noopener">104:02</a></p>
+  </div>
+  <div class="keyp rv"><b class="lab">Новая работа инженера по Katelyn</b>Координация людей и агентов, понимание пути от идеи до качественного релиза и глубокая экспертиза в областях, которые становятся важнее, например в безопасности и надёжности. Её совет — смотреть на шаг вперёд: разбираться, как текущие проблемы усложнятся, а не закрывать глубоким изучением одну задачу, с которой справится агент. <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=6333s" target="_blank" rel="noopener">105:33</a></div>
+</section>
+
+<section id="facts" class="wrap">
+  <div class="shead rv"><span class="num">#</span><h2>В цифрах</h2></div>
+  <div class="facts">
+    <div class="fact rv"><div class="n">5–6 мес.</div><div class="l">переписать API на Rust <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2490s" target="_blank" rel="noopener">41:30</a></div></div>
+    <div class="fact rv"><div class="n">~80%</div><div class="l">PR агентов без глубокого чтения <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1649s" target="_blank" rel="noopener">27:29</a></div></div>
+    <div class="fact rv"><div class="n">~⅓</div><div class="l">CPU у новой архитектуры агентов <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3039s" target="_blank" rel="noopener">50:39</a></div></div>
+    <div class="fact rv"><div class="n">до 1 ч</div><div class="l">держится открытый запрос к API <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=584s" target="_blank" rel="noopener">09:44</a></div></div>
+    <div class="fact rv"><div class="n">75 / 25</div><div class="l">доверить синтаксис модели / разобраться самому <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1238s" target="_blank" rel="noopener">20:38</a></div></div>
+    <div class="fact rv"><div class="n">~30</div><div class="l">инженеров в API-команде год назад <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3102s" target="_blank" rel="noopener">51:42</a></div></div>
+    <div class="fact rv"><div class="n">5–10</div><div class="l">человек в команде, как и до ИИ <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3272s" target="_blank" rel="noopener">54:32</a></div></div>
+    <div class="fact rv"><div class="n">~3 года</div><div class="l">существует публичный API Anthropic <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1891s" target="_blank" rel="noopener">31:31</a></div></div>
+  </div>
+</section>
+
+<section id="quotes" class="wrap">
+  <div class="shead rv"><span class="num">❝</span><h2>Цитаты</h2></div>
+  <div class="quotes">
+    <div class="quote rv"><div class="q">«As long as you can really boil something down to make it verifiable in some way, then you don't have to look at every single line of Rust code that's getting written.»</div>
+      <div class="tr">Если свести задачу к проверяемому результату, читать каждую строку Rust-кода не нужно.</div>
+      <div class="m">— о миграции API <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1649s" target="_blank" rel="noopener">27:29</a></div></div>
+    <div class="quote rv"><div class="q">«Half the battle is Claude helps you write the code. The other half of the battle is Claude helps you learn what code is being written.»</div>
+      <div class="tr">Половина дела — Claude пишет код, вторая половина — Claude объясняет, какой код пишется.</div>
+      <div class="m">— об освоении Rust <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1100s" target="_blank" rel="noopener">18:20</a></div></div>
+    <div class="quote rv"><div class="q">«Someone might not pass that coding interview, but they would crush all the rest of the interviews.»</div>
+      <div class="tr">Кандидат мог провалить кодинг-интервью и блестяще пройти все остальные.</div>
+      <div class="m">— о найме <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5070s" target="_blank" rel="noopener">84:30</a></div></div>
+    <div class="quote rv"><div class="q">«It wouldn't be a great job if all you did was sit there and watch a Slack thread and then say yes or no.»</div>
+      <div class="tr">Работа, где ты смотришь в Slack-тред и отвечаешь «да» или «нет», была бы так себе.</div>
+      <div class="m">— о том, зачем убирать человека из цикла <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3832s" target="_blank" rel="noopener">63:52</a></div></div>
+  </div>
+</section>
+
+<section id="host" class="wrap">
+  <div class="shead rv"><span class="num">✎</span><h2>Выводы ведущего</h2>
+    <a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=6466s" target="_blank" rel="noopener">107:46</a></div>
+  <div class="prose rv" data-mobile-copy>
+    <ul>
+      <li>Переход AI-лабораторий на Rust объясняется тремя причинами: Python слишком прожорлив по CPU, CPU не хватает, а модели хорошо пишут на Rust. К тому же Rust даёт memory safety и проверки компилятора, на которые опирается агент.</li>
+      <li>Anthropic, по словам ведущего, первая крупная компания, публично отказавшаяся от алгоритмического интервью. Он ждёт, что остальные последуют за ней, а найм станет субъективнее и похожим на найм менеджеров.</li>
+      <li>К тому, что продакты шипят в прод, ведущий относится скептически: в Anthropic PM очень технические. На дежурстве за такие изменения по-прежнему инженеры.</li>
+      <li>Онбординг в Anthropic и OpenAI сводится к «спроси агента», потому что все внутренние системы подключены к Claude или Codex. Совет ведущего: подключайте внутренние системы к корпоративному агенту, но следите, чтобы интеллектуальная собственность компании не утекала к вендорам.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="timeline" class="wrap">
+  <div class="shead rv"><span class="num">⏱</span><h2>Таймлайн выпуска</h2></div>
+  <p class="lead rv">Главы от автора. Время ведёт на нужный момент в YouTube.</p>
+  <div class="tl rv">
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=0s" target="_blank" rel="noopener">00:00</a><h4>Вступление</h4></div><p>Анонс тем выпуска: Rust, отказ от обязательного ревью, кризис идентичности.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=189s" target="_blank" rel="noopener">03:09</a><h4>Путь Katelyn: Betterment и Stripe</h4></div><p>Химическая инженерия, переход в CS, почти 7 лет в Betterment, затем Stripe Capital.</p></div>
+    <div class="tl-item big"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=424s" target="_blank" rel="noopener">07:04</a><h4>Как работает Claude API</h4></div><p>Слои от inference до приложений, путь запроса, долгие стримы.</p></div>
+    <div class="tl-item big"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=621s" target="_blank" rel="noopener">10:21</a><h4>Переписывание API на Rust</h4></div><p>Нехватка CPU, выбор между Go и Rust, 75/25 доверия модели.</p></div>
+    <div class="tl-item big"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1420s" target="_blank" rel="noopener">23:40</a><h4>Проверка через shadow traffic</h4></div><p>Great Leap, Python-«дверь», сравнение без доступа к данным, 80% PR без глубокого чтения.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=1871s" target="_blank" rel="noopener">31:11</a><h4>Онбординг с Claude</h4></div><p>Интерактивные объяснения системы, язык перестаёт быть барьером, урок Stripe с Java.</p></div>
+    <div class="tl-item big"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=2675s" target="_blank" rel="noopener">44:35</a><h4>Claude Managed Agents</h4></div><p>Четыре проблемы первой версии и пересборка с durable-сервером.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3239s" target="_blank" rel="noopener">53:59</a><h4>Как работают команды</h4></div><p>Команды по 5–10 человек, более senior состав, Claude в Slack.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3523s" target="_blank" rel="noopener">58:43</a><h4>Что агенты делают сами</h4></div><p>Смена версий SDK, красный CI, болтливые агенты в Slack.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=3887s" target="_blank" rel="noopener">64:47</a><h4>Ревью кода людьми</h4></div><p>Классификатор решает, нужен ли человек и сколько.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4001s" target="_blank" rel="noopener">66:41</a><h4>Дежурство с Claude</h4></div><p>Claude отсеивает шум и готовит диагноз до прихода человека.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4171s" target="_blank" rel="noopener">69:31</a><h4>Продакты шипят в прод</h4></div><p>Диагностика prompt caching и ответственность команды-владельца.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=4585s" target="_blank" rel="noopener">76:25</a><h4>Software factory в Anthropic</h4></div><p>QA-агенты, Scion, команды Developer и Platform Acceleration.</p></div>
+    <div class="tl-item big"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5053s" target="_blank" rel="noopener">84:13</a><h4>Отказ от кодинг-интервью</h4></div><p>Чем заменяют: интервью с coding-агентом.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5304s" target="_blank" rel="noopener">88:24</a><h4>Уровни, промо, перформанс</h4></div><p>Impact вместо длительности как мера сложности, открытые отзывы.</p></div>
+    <div class="tl-item big"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=5601s" target="_blank" rel="noopener">93:21</a><h4>Кризис идентичности инженера</h4></div><p>Поднимать уровень амбиций, MCP и MHS, аналогия с небоскрёбом.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=6443s" target="_blank" rel="noopener">107:23</a><h4>Книга</h4></div><p>«Project Hail Mary»: человек и инопланетянин учатся понимать друг друга, и это похоже на нынешнюю работу с ИИ.</p></div>
+    <div class="tl-item"><div class="tl-head"><a class="tc" href="https://www.youtube.com/watch?v=9oNvKMd7xJo&t=6492s" target="_blank" rel="noopener">108:12</a><h4>Выводы ведущего</h4></div><p>Rust в AI-лабораториях, конец алгоритмических интервью, скепсис насчёт PM в проде.</p></div>
+  </div>
+</section>
+
+<section id="apply" class="wrap">
+  <div class="shead rv"><span class="num">✅</span><h2>Как применить у себя</h2></div>
+  <p class="lead rv">Ниже предложения редакции конспекта на основе рассказа. Это не инструкции из выпуска.</p>
+  <div class="checks">
+    <div class="check rv"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="txt"><b>Начните миграцию с проверки.</b> До того как отдавать переписывание агенту, сделайте shadow-прогон старой и новой версии и метрику расхождений. Сравнивайте данные на границах, например запрос к нижнему сервису и размер ответа, если сырые данные смотреть нельзя.</div></div>
+    <div class="check rv"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="txt"><b>Оставьте путь отката.</b> Пока новая система не стабильна, держите маршрутизатор, который при ошибке отправит запрос в старую. Это позволит раскатывать раньше.</div></div>
+    <div class="check rv"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="txt"><b>Заблокируйте расхождение веток.</b> Если во время миграции другие команды меняют старую систему, добавьте в CI проверку: новая фича должна быть и в новой реализации.</div></div>
+    <div class="check rv"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="txt"><b>Опишите механические изменения.</b> Составьте список повторяющихся PR, например смену версий зависимостей или SDK. Для проверки подхода предлагаем запустить классификатор в теневом режиме и сравнить его решения с решениями ревьюеров.</div></div>
+    <div class="check rv"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="txt"><b>Поставьте агента тенью дежурного.</b> Пусть он сначала только помечает алерты как шум или реальную проблему. Сравните его разметку с решениями людей, прежде чем доверять ему фильтрацию.</div></div>
+    <div class="check rv"><div class="box"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="txt"><b>Подключите внутренние системы к агенту.</b> Онбординг через «спроси Claude» работает, когда у агента есть доступ к коду и системам через MCP. Заранее проверьте, какие данные уйдут внешнему вендору.</div></div>
+  </div>
+</section>
+
+<footer>
+  Визуальный конспект выпуска <b>«How Anthropic builds software in 2026 with Katelyn Lesse»</b> · The Pragmatic Engineer.<br>
+  Текст и схемы собраны по расшифровке выпуска. <a href="https://www.youtube.com/watch?v=9oNvKMd7xJo" target="_blank" rel="noopener">Смотреть на YouTube ↗</a>
+</footer>
+
+<script>
+(function(){
+  var prog=document.getElementById('progress');
+  function onScroll(){var h=document.documentElement;prog.style.width=((h.scrollTop)/(h.scrollHeight-h.clientHeight)*100)+'%';}
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12});
+  document.querySelectorAll('.rv').forEach(function(el){io.observe(el);});
+  var navlinks=[].slice.call(document.querySelectorAll('.nav-links a'));
+  var secs=navlinks.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var id='#'+e.target.id;navlinks.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')===id);});}});},{rootMargin:'-45% 0px -50% 0px'});
+  secs.forEach(function(s){if(s)spy.observe(s);});
+  document.querySelectorAll('.check').forEach(function(c){c.addEventListener('click',function(){c.classList.toggle('done');});});
+})();
+</script>
+</body>
+</html>
